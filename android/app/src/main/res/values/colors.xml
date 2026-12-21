@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#FDF5DD</color>
+    <!-- Splash background (same as the Flutter splash) -->
+    <color name="splash_background">#FBEFD3</color>
+</resources>

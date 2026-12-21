@@ -1,0 +1,98 @@
+name: quwwati
+description: "قُوَّتِي - تطبيق كنيسة مارجرجس"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.3
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  go_router: ^15.1.2
+  http: ^1.4.0
+  shared_preferences: ^2.5.3
+  flutter_svg: ^2.1.0
+  cached_network_image: ^3.4.1
+  provider: ^6.1.5
+  just_audio: ^0.10.6
+  video_player: ^2.9.6
+  firebase_core: ^3.13.0
+  firebase_messaging: ^15.2.5
+  sqflite: ^2.4.2
+  path_provider: ^2.1.5
+  intl: any
+  share_plus: ^13.3.1
+  just_audio_background: ^0.0.1-beta.17
+  path: ^1.9.1
+  archive: ^4.0.0 # picture-page EPUBs (epub_pages.dart)
+  flutter_epub_viewer: ^2.2.1
+  url_launcher: ^6.3.3
+  qr_flutter: ^4.1.0
+  mobile_scanner: ^7.5.0
+  crypto: ^3.0.8
+  lottie: ^3.1.0
+  youtube_player_flutter: ^10.0.1
+  flutter_local_notifications: ^22.3.3
+  timezone: ^0.11.2
+  flutter_timezone: ^5.1.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  sqflite_common_ffi: ^2.4.0+3
+  flutter_launcher_icons: 0.14.4
+  image: 4.5.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/icons/
+    - assets/images/
+    - assets/db/bible.db
+    - assets/db/content.db
+    - assets/db/hymns.db
+    - assets/lottie/qowati_logo.json
+    # Books with their text and verse commentary (e.g. طوبيا).
+    - assets/holy/
+    - assets/lottie/splash_background.json
+    # Feast themes (the splash's look while a feast is active in the config).
+    - assets/lottie/christmas/holy_family.json
+    - assets/svg/christmas/ # snowflake shapes (the Christmas snow)
+
+  fonts:
+    # All app text (headings, body, Bible and prayers). Bundled, not
+    # fetched at runtime. Only these 4 weights exist; others use the nearest.
+    - family: Almarai
+      fonts:
+        - asset: assets/fonts/Almarai-Light.ttf
+          weight: 300
+        - asset: assets/fonts/Almarai-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Almarai-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Almarai-ExtraBold.ttf
+          weight: 800
+    # Coptic text from the old app is stored in this font's encoding.
+    - family: Athanasius
+      fonts:
+        - asset: assets/fonts/Athanasius-Plain.ttf
+
+# App launcher icons — regenerate with:
+#   dart run tool/make_icons.dart && dart run flutter_launcher_icons
+flutter_launcher_icons:
+  android: "ic_launcher"
+  image_path: "assets/images/app_icon.png" # legacy icon (Android < 8)
+  adaptive_icon_background: "#FDF5DD"
+  adaptive_icon_foreground: "assets/icon/foreground.png"
+  adaptive_icon_foreground_inset: 0 # the foreground is already sized for the mask
+  adaptive_icon_monochrome: "assets/icon/monochrome.png" # Android 13 themed icons
+  min_sdk_android: 21
+  ios: true
+  image_path_ios: "assets/icon/ios.png"
+  remove_alpha_ios: true
+  background_color_ios: "#FDF5DD"

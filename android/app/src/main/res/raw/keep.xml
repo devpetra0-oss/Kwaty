@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Referenced by name from Dart (just_audio_background), so keep them when
+     release builds shrink resources. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_stat_quwwati,@drawable/ic_launcher_foreground,@drawable/ic_launcher_monochrome" />

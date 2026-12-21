@@ -1,0 +1,101 @@
+{
+  "project_info": {
+    "project_number": "688504891722",
+    "firebase_url": "https://kwaty-ee370.firebaseio.com",
+    "project_id": "kwaty-ee370",
+    "storage_bucket": "kwaty-ee370.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:688504891722:android:c93808d631062520",
+        "android_client_info": {
+          "package_name": "com.petra.margergesassiut"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "688504891722-1pnugacv0tm78t1jk6e5up6h17c7rld0.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.petra.margergesassiut",
+            "certificate_hash": "6484eca2a0418f9c9af858b1acbcd3108b01a918"
+          }
+        },
+        {
+          "client_id": "688504891722-d53okqs8dct77nl5bsvterphm7i4m7j4.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.petra.margergesassiut",
+            "certificate_hash": "69d7c6e64e66ba8645a7b5946c8c6aa12b632903"
+          }
+        },
+        {
+          "client_id": "688504891722-jqqo0g9ndf26veh564035o253ft81n2a.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.petra.margergesassiut",
+            "certificate_hash": "9317fa0acbd45de82b33e471c6ce79a961986b46"
+          }
+        },
+        {
+          "client_id": "688504891722-t976kvn872o9coctgeb7h5ntr8ma2gah.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.petra.margergesassiut",
+            "certificate_hash": "a182db935a09ee66c0df5c768793f72cae7a5ce4"
+          }
+        },
+        {
+          "client_id": "688504891722-qh6gtpnf85vbgkcb9l6c3pco5la8a72n.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCbcDuEQqev5fvheagppWpt3AhtjFX533Y"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "688504891722-9p0jvrmp1l8ufo17j0j7hs6ebd9jjllb.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:688504891722:android:0e1b01d195b76faad539b3",
+        "android_client_info": {
+          "package_name": "com.petra.quwwati"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "688504891722-qh6gtpnf85vbgkcb9l6c3pco5la8a72n.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCbcDuEQqev5fvheagppWpt3AhtjFX533Y"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "688504891722-9p0jvrmp1l8ufo17j0j7hs6ebd9jjllb.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
