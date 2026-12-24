@@ -1,0 +1,59 @@
+rules_version = '2';
+
+// Hymn meetings («بنرنم إيه دلوقتي») — lib/data/services/firestore_meetings.dart
+// Paste into Firebase Console → Firestore Database → Rules → Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function validMeeting(d) {
+      return d.keys().hasOnly(['owner', 'code', 'name', 'type', 'date', 'time',
+                               'place', 'notes', 'color', 'hymns', 'host_controls',
+                               'current', 'hymn_id', 'updated_at', 'expires_at'])
+        && d.name is string && d.name.size() <= 200
+        && d.place is string && d.place.size() <= 300
+        && d.notes is string && d.notes.size() <= 2000
+        && d.hymns is list && d.hymns.size() <= 500
+        && d.current is int
+        && d.host_controls is bool
+        && d.code is string && d.code.matches('[A-Z0-9]{4}');
+    }
+
+    // meetings/{uid}: anyone with the id (QR / code) can read it;
+    // only the host's phone (owner) can change it. No listing.
+    match /meetings/{uid} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if signedIn()
+        && uid.matches('[A-Za-z0-9_-]{22}')
+        && request.resource.data.owner == request.auth.uid
+        && validMeeting(request.resource.data);
+      allow update: if signedIn()
+        && resource.data.owner == request.auth.uid
+        && request.resource.data.owner == resource.data.owner
+        && request.resource.data.code == resource.data.code
+        && validMeeting(request.resource.data);
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+    }
+
+    // meeting_codes/{CODE}: the 4-char join code → the meeting's uid.
+    match /meeting_codes/{code} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if signedIn()
+        && code.matches('[A-Z0-9]{4}')
+        && request.resource.data.keys().hasOnly(['uid', 'owner', 'expires_at'])
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.uid is string;
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+    }
+
+    // Nothing else is open.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

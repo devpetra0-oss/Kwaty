@@ -3,10 +3,13 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import 'api_service.dart';
+import 'firestore_meetings.dart';
+import 'meeting_backend.dart';
 import 'meeting_store.dart';
 
-/// The online side of a hymn meeting: puts the host's meeting on the server
-/// (to get a join code) and keeps attendees on the hymn the host is on.
+/// The online side of a hymn meeting: puts the host's meeting online
+/// ([FirestoreMeetings], to get a join code) and keeps attendees on the hymn
+/// the host is on.
 ///
 /// Everything here is best-effort and works offline-first:
 /// - The host's changes are saved on the phone first. Whatever didn't reach
@@ -19,8 +22,8 @@ class MeetingLive with WidgetsBindingObserver {
   MeetingLive._();
   static final _instance = MeetingLive._();
 
-  /// Swappable in tests.
-  static ApiService Function() api = ApiService.new;
+  /// Where meetings live online. Swappable (tests use the HTTP API).
+  static MeetingBackend Function() api = FirestoreMeetings.new;
 
   static const pollEvery = Duration(seconds: 4);
   static const retryEvery = Duration(seconds: 15);
@@ -210,10 +213,12 @@ class MeetingFollower {
     if (active) current.value = meeting.current;
   }
 
-  /// Polling the server for the current hymn. Off for now: following the
-  /// host is moving to Firebase. While off, attendees move through the
-  /// hymns themselves (as in an offline meeting). Tests turn it on.
-  static bool polling = false;
+  /// Following the host. A [MeetingWatcher] backend (Firestore) pushes each
+  /// move; any other is polled every [MeetingLive.pollEvery]. Off → attendees
+  /// move through the hymns themselves (as in an offline meeting).
+  static bool polling = true;
+
+  StreamSubscription<(int, int?, String?)>? _watch;
 
   /// Joined meetings where the host moves the hymns and the meeting can be
   /// found on the server (code, or the uid of an offline QR).
@@ -224,14 +229,44 @@ class MeetingFollower {
       meeting.remoteKey != null;
 
   void start() {
-    if (!active || _timer != null) return;
+    if (!active || _timer != null || _watch != null) return;
+    final api = MeetingLive.api();
+    if (api is MeetingWatcher) {
+      _listen(api as MeetingWatcher);
+      return;
+    }
     _poll();
     _timer = Timer.periodic(MeetingLive.pollEvery, (_) => _poll());
+  }
+
+  /// Live updates; after an error (offline, not online yet) listens again
+  /// a little later.
+  void _listen(MeetingWatcher w) {
+    _watch = w
+        .watchCurrent(meeting.remoteKey!)
+        .listen(
+          (c) => _apply(MeetingLive.api(), c.$1, c.$2, c.$3),
+          onError: (Object _) {
+            if (!_disposed) connected.value = false;
+          },
+          onDone: () {
+            _watch = null;
+            if (_disposed) return;
+            connected.value = false;
+            _timer = Timer(MeetingLive.retryEvery, () {
+              _timer = null;
+              if (!_disposed) _listen(w);
+            });
+          },
+          cancelOnError: false,
+        );
   }
 
   void stop() {
     _timer?.cancel();
     _timer = null;
+    _watch?.cancel();
+    _watch = null;
   }
 
   void dispose() {
@@ -250,7 +285,24 @@ class MeetingFollower {
       final (index, hymnId, code) = await api.meetingCurrent(
         meeting.remoteKey!,
       );
-      if (_disposed) return;
+      await _apply(api, index, hymnId, code);
+    } catch (_) {
+      // Not reachable yet (no internet, or the host hasn't been online).
+      if (!_disposed) connected.value = false;
+    } finally {
+      _busy = false;
+    }
+  }
+
+  /// Moves to the host's hymn (by its id when the orders differ).
+  Future<void> _apply(
+    MeetingBackend api,
+    int index,
+    int? hymnId,
+    String? code,
+  ) async {
+    if (_disposed) return;
+    try {
       var save = false;
       if (code != null && meeting.code != code) {
         meeting.code = code; // offline QR → now we know the join code
@@ -280,10 +332,7 @@ class MeetingFollower {
       }
       if (save) unawaited(MeetingsDb.save(meeting, notify: false));
     } catch (_) {
-      // Not reachable yet (no internet, or the host hasn't been online).
       if (!_disposed) connected.value = false;
-    } finally {
-      _busy = false;
     }
   }
 }

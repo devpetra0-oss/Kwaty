@@ -25,11 +25,11 @@ void main() {
     expect(ch.first.heading, contains('الموعظة على الجبل'));
   });
 
-  test('every canonical chapter in the book list has text', () async {
+  test('every chapter in the book list has text', () async {
     for (final g in [...otGroups, ...ntGroups]) {
       for (final b in g.books) {
         if (!BibleDb.hasText(b.id)) continue;
-        for (final c in [1, b.chapters]) {
+        for (final c in b.chapterList) {
           expect(
             (await BibleDb.chapter(b.id, c)),
             isNotEmpty,
@@ -40,9 +40,12 @@ void main() {
     }
   });
 
-  test('deuterocanonical books: طوبيا bundled, the rest no text yet', () async {
-    expect(await BibleDb.chapter(40, 1), isNotEmpty); // assets/holy
-    expect(await BibleDb.chapter(41, 1), isEmpty); // يهوديت
+  test('deuterocanonical books come from bible.db', () async {
+    expect(await BibleDb.chapter(40, 1), isNotEmpty); // طوبيا
+    expect(await BibleDb.chapter(41, 1), isNotEmpty); // يهوديت
+    expect(await BibleDb.chapter(42, 10), isNotEmpty); // تتمة أستير ص ١٠
+    expect(await BibleDb.chapter(46, 13), isNotEmpty); // تتمة دانيال ص ١٣
+    expect(await BibleDb.chapter(42, 1), isEmpty); // starts at ١٠
   });
 
   test('search ignores diacritics and letter forms', () async {
@@ -60,8 +63,8 @@ void main() {
     expect(findBibleBook("1 يوحنا")?.id, 71);
     expect(findBibleBook("صموئيل الثاني")?.id, 10);
     expect(findBibleBook("مزامير")?.id, 19);
-    expect(findBibleBook("طوبيا")?.id, 40); // bundled (assets/holy)
-    expect(findBibleBook("يهوديت"), isNull); // no text yet
+    expect(findBibleBook("طوبيا")?.id, 40);
+    expect(findBibleBook("يهوديت")?.id, 41);
     expect(findBibleBook("مزمور")?.id, 19);
     expect(findBibleBook("متي")?.id, 49);
     expect(findBibleBook("رؤيا يوحنا")?.id, 75);

@@ -267,11 +267,79 @@ class _SettingsScreenState extends State<SettingsScreen>
                   ).pushNamedAndRemoveUntil(Routes.login, (_) => false);
                 },
               ),
+              const SizedBox(height: 6),
+              TextButton(
+                onPressed: () {
+                  Navigator.of(c).pop();
+                  _deleteAccount();
+                },
+                style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
+                child: Text(
+                  'مسح الحساب',
+                  style: QT.plex(13, w: FontWeight.w600, c: QC.muted),
+                ),
+              ),
             ],
           ),
         ),
       ),
     );
+  }
+
+  /// «مسح الحساب»: asks once, deletes on the server, then back to login.
+  Future<void> _deleteAccount() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        backgroundColor: QC.surface,
+        title: Text('مسح الحساب', style: QT.kufi(17)),
+        content: Text(
+          'هيتمسح حسابك وبياناتك: اسمك وإيميلك وملاحظاتك في الكتب. '
+          'الأسئلة اللي بعتها هتفضل من غير اسمك.\n\n'
+          'ماينفعش ترجّع الحساب تاني بعد ما يتمسح.',
+          style: QT.plex(14, c: QC.muted),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(d).pop(false),
+            child: Text(
+              'لأ',
+              style: QT.plex(14, w: FontWeight.w700, c: QC.muted),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(d).pop(true),
+            child: Text(
+              'امسح حسابي',
+              style: QT.plex(14, w: FontWeight.w700, c: QC.red),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const PopScope(
+        canPop: false,
+        child: Center(child: CircularProgressIndicator()),
+      ),
+    );
+    try {
+      await ApiService().deleteAccount();
+      if (!mounted) return;
+      qToast(context, 'اتمسح حسابك');
+      Navigator.of(
+        context,
+        rootNavigator: true,
+      ).pushNamedAndRemoveUntil(Routes.login, (_) => false);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      Navigator.of(context, rootNavigator: true).pop(); // the spinner
+      qToast(context, e.message);
+    }
   }
 
   Widget _kv(String k, String v) => Container(

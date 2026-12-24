@@ -186,6 +186,10 @@ class _SplashScreenState extends State<SplashScreen>
     }
   }
 
+  /// TEMPORARY: while the server's domain is down, open the home without
+  /// logging in. Set back to false once the server works again.
+  static const _skipLogin = false;
+
   /// The loading the splash always did: wait, read the session, pick where
   /// to go. Runs while the animation plays.
   Future<void> _load() async {
@@ -198,6 +202,8 @@ class _SplashScreenState extends State<SplashScreen>
     if (Session.isLoggedIn) {
       // Refresh the profile in the background; a 401 sends the user to login.
       ApiService().me().ignore();
+      _loaded.complete(Routes.main);
+    } else if (_skipLogin) {
       _loaded.complete(Routes.main);
     } else {
       _loaded.complete(Routes.login);

@@ -1,6 +1,5 @@
 import 'package:sqflite/sqflite.dart';
 import 'asset_db.dart';
-import 'bundled_book.dart';
 
 /// One verse of the Van Dyck text, from the old app's database.
 class BibleVerse {
@@ -27,14 +26,14 @@ class BibleVerse {
 }
 
 /// Local, read-only Bible (assets/db/bible.db), built from the old Android
-/// app's kwaty.db. Has the 66 canonical books; of the deuterocanonical books
-/// (app ids 40–48), those in assets/holy have their text there
-/// ([BundledBook], e.g. طوبيا), the rest none yet.
+/// app's kwaty.db. Has all 75 books: the 66 and the deuterocanonical ones
+/// (app ids 40–48).
 class BibleDb {
   BibleDb._();
 
   /// Bump when assets/db/bible.db changes so devices get the new copy.
-  static final _db = AssetDb("bible", 1);
+  /// 2: the deuterocanonical books were added.
+  static final _db = AssetDb("bible", 2);
   static Future<Database> get _open => _db.db;
 
   /// Opens the database ahead of time (the first run also copies the 13 MB
@@ -47,16 +46,10 @@ class BibleDb {
     } catch (_) {}
   }
 
-  static bool hasText(int bookId) =>
-      (bookId >= 1 && bookId <= 39) ||
-      (bookId >= 49 && bookId <= 75) ||
-      BundledBook.has(bookId); // e.g. طوبيا, from assets/holy
+  static bool hasText(int bookId) => bookId >= 1 && bookId <= 75;
 
   static Future<List<BibleVerse>> chapter(int bookId, int chapter) async {
     if (!hasText(bookId)) return const [];
-    if (BundledBook.has(bookId)) {
-      return (await BundledBook.load(bookId)).chapter(chapter);
-    }
     final db = await _open;
     final rows = await db.query(
       'verse',
@@ -70,9 +63,6 @@ class BibleDb {
 
   static Future<BibleVerse?> verse(int bookId, int chapter, int verse) async {
     if (!hasText(bookId)) return null;
-    if (BundledBook.has(bookId)) {
-      return (await BundledBook.load(bookId)).verse(chapter, verse);
-    }
     final db = await _open;
     final rows = await db.query(
       'verse',

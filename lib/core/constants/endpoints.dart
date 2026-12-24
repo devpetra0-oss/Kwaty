@@ -14,8 +14,11 @@ class Endpoints {
   // Authentication
   static const String register = '/auth/register'; // POST
   static const String login = '/auth/login'; // POST
+  static const String socialLogin = '/auth/social'; // POST (Google / Apple)
+  static const String forgotPassword = '/auth/password/forgot'; // POST
+  static const String resetPassword = '/auth/password/reset'; // POST
   static const String logout = '/auth/logout'; // POST (auth)
-  static const String me = '/me'; // GET (auth)
+  static const String me = '/me'; // GET · DELETE = «مسح الحساب» (auth)
 
   // Device (FCM token)
   static const String device = '/device'; // PUT (auth)

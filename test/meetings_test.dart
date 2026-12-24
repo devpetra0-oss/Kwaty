@@ -185,7 +185,8 @@ void main() {
     MeetingsDb.factoryOverride = databaseFactoryFfi;
     // Open the DBs in the real zone; widget tests run in a fake one.
     await HymnDb.get(1);
-    // Polling is off in the app (moving to Firebase); keep its tests.
+    // These tests run the HTTP backend (polled); Firestore is in
+    // meeting_watch_test.dart.
     MeetingFollower.polling = true;
   });
 

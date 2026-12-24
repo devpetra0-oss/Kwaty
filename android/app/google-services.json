@@ -23,6 +23,14 @@
           }
         },
         {
+          "client_id": "688504891722-9o5hok50qis3rs4soqjcip465j1jf8t3.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.petra.margergesassiut",
+            "certificate_hash": "5dad3e691436d2d2c9bc5e7641394dae76629c2b"
+          }
+        },
+        {
           "client_id": "688504891722-d53okqs8dct77nl5bsvterphm7i4m7j4.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
@@ -62,6 +70,13 @@
             {
               "client_id": "688504891722-9p0jvrmp1l8ufo17j0j7hs6ebd9jjllb.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "688504891722-ttl0paof77tg7inpir35r0l0vjga740o.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.petra.quwwati"
+              }
             }
           ]
         }
@@ -91,6 +106,13 @@
             {
               "client_id": "688504891722-9p0jvrmp1l8ufo17j0j7hs6ebd9jjllb.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "688504891722-ttl0paof77tg7inpir35r0l0vjga740o.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.petra.quwwati"
+              }
             }
           ]
         }

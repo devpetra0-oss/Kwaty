@@ -156,7 +156,8 @@ class _ChapterContentScreenState extends State<ChapterContentScreen>
     final b = widget.bookId, c = widget.chapter;
     await ReadingDb.setChapterRead(b, c, done);
     // Finished → "وقفت هنا" moves to the start of the next chapter.
-    if (done && c < _total) await ReadingDb.setPosition(b, c + 1, 1);
+    final next = _next;
+    if (done && next != null) await ReadingDb.setPosition(b, next, 1);
     await _loadMine();
     if (!mounted) return;
     qToast(
@@ -183,6 +184,23 @@ class _ChapterContentScreenState extends State<ChapterContentScreen>
     return c > 0 ? c : (widget.chapter + 3 < 8 ? 8 : widget.chapter + 3);
   }
 
+  /// The book's chapter numbers in order: 1…n, or e.g. 10–16 for تتمة أستير.
+  List<int> get _list {
+    final b = _book;
+    if (b != null && b.chapters > 0) return b.chapterList;
+    return [for (var i = 1; i <= _total; i++) i];
+  }
+
+  int? get _prev {
+    final i = _list.indexOf(widget.chapter);
+    return i > 0 ? _list[i - 1] : null;
+  }
+
+  int? get _next {
+    final l = _list, i = l.indexOf(widget.chapter);
+    return i >= 0 && i < l.length - 1 ? l[i + 1] : null;
+  }
+
   String get _shortName =>
       _book?.shortName ?? widget.bookName.replaceFirst('إنجيل ', '');
 
@@ -191,7 +209,7 @@ class _ChapterContentScreenState extends State<ChapterContentScreen>
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_strip.hasClients) return;
-      final target = (widget.chapter - 3) * 48.0;
+      final target = (_list.indexOf(widget.chapter) - 2) * 48.0;
       _strip.jumpTo(target.clamp(0.0, _strip.position.maxScrollExtent));
     });
     _loadText();
@@ -239,7 +257,7 @@ class _ChapterContentScreenState extends State<ChapterContentScreen>
   }
 
   void _go(int chapter) {
-    if (chapter < 1 || chapter > _total || chapter == widget.chapter) return;
+    if (!_list.contains(chapter) || chapter == widget.chapter) return;
     Navigator.of(context).pushReplacementNamed(
       Routes.chapter,
       arguments: {
@@ -459,7 +477,8 @@ class _ChapterContentScreenState extends State<ChapterContentScreen>
 
   /// End of the chapter: "خلصت الأصحاح" (or its state + next chapter).
   Widget _doneCard() {
-    final hasNext = widget.chapter < _total;
+    final next = _next;
+    final hasNext = next != null;
     if (!_done) {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -515,10 +534,10 @@ class _ChapterContentScreenState extends State<ChapterContentScreen>
             const SizedBox(height: 12),
             if (hasNext)
               QButton(
-                label: 'الأصحاح ${arabicOrdinal(widget.chapter + 1)}',
+                label: 'الأصحاح ${arabicOrdinal(next)}',
                 bg: QC.green,
                 height: 48,
-                onTap: () => _go(widget.chapter + 1),
+                onTap: () => _go(next),
               ),
             TextButton(
               onPressed: () => _setDone(false),
@@ -539,10 +558,10 @@ class _ChapterContentScreenState extends State<ChapterContentScreen>
       controller: _strip,
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.fromLTRB(20, 6, 20, 10),
-      itemCount: _total,
+      itemCount: _list.length,
       separatorBuilder: (_, _) => const SizedBox(width: 8),
       itemBuilder: (_, i) {
-        final n = i + 1;
+        final n = _list[i];
         final active = n == widget.chapter;
         final read = _readChapters.contains(n);
         return QTap(
@@ -868,8 +887,9 @@ class _ChapterContentScreenState extends State<ChapterContentScreen>
   }
 
   Widget _bottomBar(double bottomInset) {
-    final hasPrev = widget.chapter > 1;
-    final hasNext = widget.chapter < _total;
+    final prev = _prev, next = _next;
+    final hasPrev = prev != null;
+    final hasNext = next != null;
     Widget link(String label, bool enabled, bool prev, VoidCallback onTap) {
       final c = enabled ? QC.brown : QC.brown.withValues(alpha: 0.35);
       return QTap(
@@ -911,10 +931,10 @@ class _ChapterContentScreenState extends State<ChapterContentScreen>
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           link(
-            'الأصحاح ${arDigits(hasPrev ? widget.chapter - 1 : 1)}',
+            'الأصحاح ${arDigits(prev ?? _list.first)}',
             hasPrev,
             true,
-            () => _go(widget.chapter - 1),
+            () => _go(prev ?? widget.chapter),
           ),
           Semantics(
             button: true,
@@ -961,10 +981,10 @@ class _ChapterContentScreenState extends State<ChapterContentScreen>
             ),
           ),
           link(
-            'الأصحاح ${arDigits(hasNext ? widget.chapter + 1 : _total)}',
+            'الأصحاح ${arDigits(next ?? _list.last)}',
             hasNext,
             false,
-            () => _go(widget.chapter + 1),
+            () => _go(next ?? widget.chapter),
           ),
         ],
       ),

@@ -56,7 +56,20 @@ class BibleBook {
   final String name; // as in the list
   final int chapters; // 0 = additions only
   final String? note; // custom subtitle (e.g. "إضافات للسفر")
-  const BibleBook(this.id, this.number, this.name, this.chapters, [this.note]);
+  /// Chapter numbers when they don't run 1…[chapters]: the additions to
+  /// Esther (10–16) and Daniel (3, 13, 14) keep the full book's numbering.
+  final List<int>? numbers;
+  const BibleBook(
+    this.id,
+    this.number,
+    this.name,
+    this.chapters, [
+    this.note,
+    this.numbers,
+  ]);
+
+  List<int> get chapterList =>
+      numbers ?? [for (var i = 1; i <= chapters; i++) i];
 
   bool get isNew => id > 48;
   bool get isPsalms => name == 'المزامير';
@@ -130,11 +143,23 @@ const otGroups = [
   BookGroup('القانونية الثانية', 'الأسفار القانونية الثانية', '٩ أسفار', [
     BibleBook(40, 40, 'طوبيا', 14),
     BibleBook(41, 41, 'يهوديت', 16),
-    BibleBook(42, 42, 'تتمة أستير', 1, 'إضافات للسفر'),
+    BibleBook(42, 42, 'تتمة أستير', 7, 'إضافات للسفر · ص ١٠–١٦', [
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+    ]),
     BibleBook(43, 43, 'الحكمة', 19),
     BibleBook(44, 44, 'يشوع بن سيراخ', 51),
     BibleBook(45, 45, 'باروخ', 6),
-    BibleBook(46, 46, 'تتمة دانيال', 1, 'إضافات للسفر'),
+    BibleBook(46, 46, 'تتمة دانيال', 3, 'إضافات للسفر · ص ٣، ١٣، ١٤', [
+      3,
+      13,
+      14,
+    ]),
     BibleBook(47, 47, 'المكابيين الأول', 16),
     BibleBook(48, 48, 'المكابيين الثاني', 15),
   ]),

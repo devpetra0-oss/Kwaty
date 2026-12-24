@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
+import 'meeting_backend.dart';
 import 'meeting_store.dart';
 import '../../core/constants/endpoints.dart';
 import '../models/book.dart';
@@ -10,6 +11,7 @@ import '../models/question.dart';
 import '../models/user.dart';
 import 'api_log.dart';
 import 'session.dart';
+import 'social_auth.dart';
 
 /// Error from the API, with a user-facing Arabic message and per-field
 /// validation errors (422).
@@ -62,7 +64,7 @@ String _translate(String m) {
   return m;
 }
 
-class ApiService {
+class ApiService implements MeetingBackend {
   ApiService({http.Client? client}) : _client = client ?? http.Client();
   final http.Client _client;
 
@@ -158,6 +160,15 @@ class ApiService {
     );
   }
 
+  Future<Map<String, dynamic>> _delete(String path) {
+    final uri = _uri(path);
+    return _send(
+      'DELETE',
+      uri,
+      () => _client.delete(uri, headers: _with(null)),
+    );
+  }
+
   Future<Map<String, dynamic>> _put(
     String path,
     Object body, [
@@ -224,6 +235,51 @@ class ApiService {
     return _storeSession(d);
   }
 
+  /// Signs in with a Firebase ID token from Google / Apple ([SocialAuth]).
+  /// The server finds, links or creates the account.
+  Future<AppUser> socialLogin({
+    required String idToken,
+    String? name,
+    String? deviceToken,
+  }) async {
+    final d = await _post(Endpoints.socialLogin, {
+      'id_token': idToken,
+      'name': ?name,
+      'platform': _platform,
+      'device_name': 'quwwati-${Platform.operatingSystem}',
+      'device_token': ?deviceToken,
+    });
+    return _storeSession(d);
+  }
+
+  /// Forgot password: the server emails a 6-digit code (same answer whether
+  /// or not the email has an account). Returns the server's message.
+  Future<String> forgotPassword(String email) async {
+    final d = await _post(Endpoints.forgotPassword, {'email': email});
+    return (d['message'] as String?) ??
+        'لو الإيميل ده عليه حساب، هيوصلك كود فيه ٦ أرقام.';
+  }
+
+  /// Sets a new password with the emailed code, then stores the session
+  /// (the server logs out every other device).
+  Future<AppUser> resetPassword({
+    required String email,
+    required String code,
+    required String password,
+    String? deviceToken,
+  }) async {
+    final d = await _post(Endpoints.resetPassword, {
+      'email': email,
+      'code': code,
+      'password': password,
+      'password_confirmation': password,
+      'platform': _platform,
+      'device_name': 'quwwati-${Platform.operatingSystem}',
+      'device_token': ?deviceToken,
+    });
+    return _storeSession(d);
+  }
+
   Future<AppUser> _storeSession(Map<String, dynamic> d) async {
     final user = AppUser.fromJson(d['user'] as Map<String, dynamic>);
     await Session.save(d['token'] as String, user);
@@ -237,6 +293,17 @@ class ApiService {
     } catch (_) {
       // Already invalid or offline — still log out locally.
     }
+    await SocialAuth.signOut();
+    await Session.clear();
+  }
+
+  /// «مسح الحساب»: deletes the account on the server, then forgets it here
+  /// (Apple / Firebase too) and logs out. Throws [ApiException] if the
+  /// server couldn't delete it — then nothing is cleared.
+  Future<void> deleteAccount() async {
+    await SocialAuth.forgetAccount();
+    await _delete(Endpoints.me);
+    await SocialAuth.signOut();
     await Session.clear();
   }
 
@@ -424,6 +491,7 @@ class ApiService {
 
   /// Puts my meeting on the server → (code, host token, current).
   /// 200 (already created — the first answer was lost) is fine like 201.
+  @override
   Future<(String, String, int)> createMeeting(Meeting m) async {
     final d = await _post(Endpoints.meetings, createBody(m));
     final data = (d['data'] is Map ? d['data'] : d) as Map;
@@ -441,6 +509,7 @@ class ApiService {
   static String meetingKey(String key) =>
       key.length == 4 ? key.toUpperCase() : key;
 
+  @override
   Future<void> updateMeeting(Meeting m) => _put(
     Endpoints.meeting(meetingKey(m.remoteKey!)),
     meetingBody(m),
@@ -448,6 +517,7 @@ class ApiService {
   );
 
   /// A meeting by its code (joining by typing it) or uid.
+  @override
   Future<Meeting> meetingByCode(String key) async {
     final d = await _get(Endpoints.meeting(meetingKey(key)));
     final data = (d['data'] is Map ? d['data'] : d) as Map;
@@ -464,6 +534,7 @@ class ApiService {
 
   /// The hymn being sung now, by the meeting's code or its uid (an offline
   /// QR has only the uid) → (index, hymn id, code when the server tells it).
+  @override
   Future<(int, int?, String?)> meetingCurrent(String key) async {
     final d = await _get(Endpoints.meetingCurrent(meetingKey(key)));
     final data = (d['data'] is Map ? d['data'] : d) as Map;
@@ -477,6 +548,7 @@ class ApiService {
 
   /// Moves everyone to hymn [index]; returns the index the server kept (it
   /// corrects it from hymn_id when the order differs).
+  @override
   Future<int> setMeetingCurrent(Meeting m, int index) async {
     final d = await _put(
       Endpoints.meetingCurrent(meetingKey(m.remoteKey!)),

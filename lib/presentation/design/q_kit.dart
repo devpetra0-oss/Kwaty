@@ -894,6 +894,10 @@ class QField extends StatelessWidget {
   final double height;
   final bool obscure;
   final String? errorText;
+
+  /// Small muted line under the field (e.g. password rules); the error
+  /// takes its place when there is one.
+  final String? helperText;
   final Widget? suffix;
   final TextInputAction? textInputAction;
   final ValueChanged<String>? onSubmitted;
@@ -914,6 +918,7 @@ class QField extends StatelessWidget {
     this.height = 52,
     this.obscure = false,
     this.errorText,
+    this.helperText,
     this.suffix,
     this.textInputAction,
     this.onSubmitted,
@@ -962,6 +967,7 @@ class QField extends StatelessWidget {
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,
                 hintText: hint,
+                hintTextDirection: TextDirection.rtl,
                 hintStyle: QT.plex(16, c: QC.faint),
               ),
             ),
@@ -978,7 +984,8 @@ class QField extends StatelessWidget {
             behavior: HitTestBehavior.opaque,
             child: inner,
           );
-    final field = !hasError
+    final note = errorText ?? helperText;
+    final field = note == null
         ? box
         : Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -987,8 +994,10 @@ class QField extends StatelessWidget {
               box,
               const SizedBox(height: 6),
               Text(
-                errorText!,
-                style: QT.plex(12.5, w: FontWeight.w600, c: QC.red),
+                note,
+                style: hasError
+                    ? QT.plex(12.5, w: FontWeight.w600, c: QC.red)
+                    : QT.plex(12.5, c: QC.muted),
               ),
             ],
           );

@@ -28,7 +28,11 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
 
   int get bookId => widget.bookId;
   String get bookName => widget.bookName;
-  int get chaptersCount => widget.chaptersCount;
+  /// The book's chapter numbers (1…n, or e.g. 10–16 for تتمة أستير).
+  List<int> get _list =>
+      bibleBookById(bookId)?.chapterList ??
+      [for (var i = 1; i <= widget.chaptersCount; i++) i];
+  int get chaptersCount => _list.length;
 
   // My progress in this book (user_data.db).
   Set<int> _read = {};
@@ -36,17 +40,15 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
 
   /// "وقفت هنا": the saved position, else the first chapter not read yet.
   int get _current {
-    final p = _pos;
-    if (p != null && p.chapter >= 1 && p.chapter <= chaptersCount) {
-      return p.chapter;
-    }
-    for (var i = 1; i <= chaptersCount; i++) {
+    final p = _pos, list = _list;
+    if (p != null && list.contains(p.chapter)) return p.chapter;
+    for (final i in list) {
       if (!_read.contains(i)) return i;
     }
-    return 1;
+    return list.isEmpty ? 1 : list.first;
   }
 
-  int get _readCount => _read.where((c) => c <= chaptersCount).length;
+  int get _readCount => _read.where(_list.contains).length;
 
   @override
   void initState() {
@@ -143,7 +145,7 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
                         spacing: 10,
                         runSpacing: 10,
                         children: [
-                          for (var i = 1; i <= chaptersCount; i++)
+                          for (final i in _list)
                             SizedBox(width: w, child: _cell(context, i)),
                         ],
                       );

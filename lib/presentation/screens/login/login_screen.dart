@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../../data/services/api_service.dart';
 import '../../../data/services/push_service.dart';
+import '../../../data/services/social_auth.dart';
 import '../../../navigation/app_router.dart';
 import '../../design/q_kit.dart';
+import 'forgot_password_screen.dart';
 
 /// Login.dc.html
 class LoginScreen extends StatefulWidget {
@@ -27,10 +29,13 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
   final _birthController = TextEditingController(); // shows the picked date
   DateTime? _birthDate; // optional
-  bool _register = true; // حساب جديد / عندي حساب
+  bool _register = false; // starts on «دخول»; «اعمل حساب جديد» switches
   bool _showPassword = false;
   bool _isLoading = false;
+  String? _socialLoading; // 'google' | 'apple' while that sign-in runs
   Map<String, String?> _errors = {};
+
+  bool get _busy => _isLoading || _socialLoading != null;
 
   @override
   void dispose() {
@@ -106,7 +111,63 @@ class _LoginScreenState extends State<LoginScreen> {
     return e;
   }
 
+  /// Google / Apple: the provider's sheet, then the server's session.
+  Future<void> _social(String provider) async {
+    if (_busy) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _socialLoading = provider;
+      _errors = {};
+    });
+    try {
+      final r = provider == 'apple'
+          ? await SocialAuth.apple()
+          : await SocialAuth.google();
+      final token = await PushService.currentToken();
+      await _api.socialLogin(
+        idToken: r.idToken,
+        name: r.name,
+        deviceToken: token,
+      );
+      if (!mounted) return;
+      Navigator.of(context).pushReplacementNamed(Routes.main);
+    } on SocialSignInCanceled {
+      // Closed the sheet: nothing to say.
+    } on ApiException catch (e) {
+      await SocialAuth.signOut();
+      if (mounted) qToast(context, e.field('id_token') ?? e.message);
+    } catch (e) {
+      debugPrint('Social sign-in ($provider) failed: $e');
+      await SocialAuth.signOut();
+      if (mounted) {
+        qToast(
+          context,
+          provider == 'apple'
+              ? 'مقدرناش ندخلك بحساب أبل، جرّب تاني'
+              : 'مقدرناش ندخلك بحساب جوجل، جرّب تاني',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _socialLoading = null);
+    }
+  }
+
+  Widget _orDivider() => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 18),
+    child: Row(
+      children: [
+        Expanded(child: Divider(color: QC.border, height: 1)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Text('أو بالإيميل', style: QT.plex(13, c: QC.muted)),
+        ),
+        Expanded(child: Divider(color: QC.border, height: 1)),
+      ],
+    ),
+  );
+
   Future<void> _submit() async {
+    if (_socialLoading != null) return;
     final errors = _validate();
     setState(() => _errors = errors);
     if (errors.isNotEmpty) return;
@@ -146,6 +207,16 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  void _forgotPassword() {
+    FocusScope.of(context).unfocus();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            ForgotPasswordScreen(initialEmail: _emailController.text.trim()),
+      ),
+    );
+  }
+
   Widget _eyeButton() => Semantics(
     button: true,
     label: _showPassword ? 'إخفاء الباسورد' : 'إظهار الباسورد',
@@ -172,7 +243,7 @@ class _LoginScreenState extends State<LoginScreen> {
         style: QT.plex(14, c: QC.muted),
       ),
       TextButton(
-        onPressed: _isLoading ? null : _switchMode,
+        onPressed: _busy ? null : _switchMode,
         style: TextButton.styleFrom(
           foregroundColor: QC.brown,
           padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -216,11 +287,23 @@ class _LoginScreenState extends State<LoginScreen> {
                             Text(
                               _register
                                   ? 'سجّل اسمك وإيميلك علشان توصلك رسالتك اليومية'
-                                  : 'ادخل بإيميلك والباسورد بتاعك',
+                                  : 'ادخل بحسابك وكمّل رحلتك',
                               textAlign: TextAlign.center,
                               style: QT.plex(14, c: QC.muted),
                             ),
-                            const SizedBox(height: 16),
+                            const SizedBox(height: 20),
+                            _SocialButton.google(
+                              loading: _socialLoading == 'google',
+                              onTap: _busy ? null : () => _social('google'),
+                            ),
+                            if (SocialAuth.appleAvailable) ...[
+                              const SizedBox(height: 10),
+                              _SocialButton.apple(
+                                loading: _socialLoading == 'apple',
+                                onTap: _busy ? null : () => _social('apple'),
+                              ),
+                            ],
+                            _orDivider(),
                             if (_register) ...[
                               QField(
                                 label: 'الاسم',
@@ -236,7 +319,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ],
                             QField(
                               label: 'البريد الإلكتروني',
-                              hint: 'name@example.com',
+                              hint: 'اكتب إيميلك',
                               icon: QI.at,
                               controller: _emailController,
                               keyboardType: TextInputType.emailAddress,
@@ -249,8 +332,11 @@ class _LoginScreenState extends State<LoginScreen> {
                             QField(
                               label: 'الباسورد',
                               hint: _register
-                                  ? '٨ حروف على الأقل، فيها حرف ورقم'
+                                  ? 'اختار باسورد'
                                   : 'اكتب الباسورد',
+                              helperText: _register
+                                  ? '٨ حروف على الأقل، فيها حرف ورقم'
+                                  : null,
                               icon: _lock,
                               controller: _passwordController,
                               obscure: !_showPassword,
@@ -265,6 +351,28 @@ class _LoginScreenState extends State<LoginScreen> {
                               suffix: _eyeButton(),
                               errorText: _errors['password'],
                             ),
+                            if (!_register)
+                              Align(
+                                alignment: AlignmentDirectional.centerEnd,
+                                child: TextButton(
+                                  onPressed: _busy ? null : _forgotPassword,
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: QC.brown,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                    ),
+                                    minimumSize: const Size(0, 40),
+                                  ),
+                                  child: Text(
+                                    'نسيت الباسورد؟',
+                                    style: QT.plex(
+                                      13,
+                                      w: FontWeight.w600,
+                                      c: QC.brown,
+                                    ),
+                                  ),
+                                ),
+                              ),
                             if (_register) ...[
                               const SizedBox(height: 16),
                               // Optional; tapping opens a date picker.
@@ -333,6 +441,96 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// «كمّل بجوجل» (light, Google's colored G) / «كمّل بأبل» (black, or white
+/// in dark mode, as Apple asks).
+class _SocialButton extends StatelessWidget {
+  final String label;
+  final String svg;
+  final bool dark; // Apple's solid button
+  final bool loading;
+  final VoidCallback? onTap;
+
+  const _SocialButton.google({required this.loading, required this.onTap})
+    : label = 'كمّل بحساب جوجل',
+      svg = _googleG,
+      dark = false;
+
+  const _SocialButton.apple({required this.loading, required this.onTap})
+    : label = 'كمّل بحساب أبل',
+      svg = _appleLogo,
+      dark = true;
+
+  static const _googleG =
+      '<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">'
+      '<path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>'
+      '<path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>'
+      '<path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>'
+      '<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>'
+      '</svg>';
+
+  static const _appleLogo =
+      '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">'
+      '<path fill="currentColor" d="M16.37 12.73c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.19-1.73-1.36-.14-2.65.8-3.34.8-.69 0-1.75-.78-2.88-.76-1.48.02-2.85.86-3.61 2.19-1.54 2.67-.39 6.62 1.11 8.79.73 1.06 1.6 2.25 2.75 2.21 1.1-.04 1.52-.71 2.85-.71 1.33 0 1.71.71 2.88.69 1.19-.02 1.94-1.08 2.67-2.14.84-1.23 1.19-2.42 1.21-2.48-.03-.01-2.31-.89-2.33-3.55zM14.2 6.27c.61-.74 1.02-1.76.91-2.78-.88.04-1.94.59-2.57 1.32-.56.65-1.06 1.69-.93 2.69.98.08 1.98-.5 2.59-1.23z"/>'
+      '</svg>';
+
+  @override
+  Widget build(BuildContext context) {
+    // Apple: black on light, white on dark.
+    final bg = dark ? (QC.dark ? Colors.white : Colors.black) : QC.surface;
+    final fg = dark ? (QC.dark ? Colors.black : Colors.white) : QC.text;
+    return Semantics(
+      button: true,
+      label: label,
+      child: Opacity(
+        opacity: onTap == null && !loading ? 0.6 : 1,
+        child: Material(
+          color: bg,
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: onTap,
+            child: Container(
+              height: 52,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                border: dark ? null : Border.all(color: QC.border),
+              ),
+              alignment: Alignment.center,
+              child: loading
+                  ? SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: dark ? fg : QC.brown,
+                      ),
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        SvgPicture.string(
+                          svg,
+                          width: 20,
+                          height: 20,
+                          colorFilter: dark
+                              ? ColorFilter.mode(fg, BlendMode.srcIn)
+                              : null,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          label,
+                          style: QT.plex(15, w: FontWeight.w700, c: fg),
+                        ),
+                      ],
+                    ),
             ),
           ),
         ),

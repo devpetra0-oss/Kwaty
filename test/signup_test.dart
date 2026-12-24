@@ -38,6 +38,10 @@ void main() {
         home: LoginScreen(),
       ),
     );
+    // The screen opens on login; switch to a new account.
+    await t.ensureVisible(find.text('اعمل حساب جديد'));
+    await t.tap(find.text('اعمل حساب جديد'));
+    await t.pumpAndSettle();
   }
 
   Future<void> tryPassword(WidgetTester t, String pass) async {

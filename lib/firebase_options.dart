@@ -58,7 +58,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyCbcDuEQqev5fvheagppWpt3AhtjFX533Y',
-    appId: '1:688504891722:android:0e1b01d195b76faad539b3',
+    appId: '1:688504891722:android:c93808d631062520',
     messagingSenderId: '688504891722',
     projectId: 'kwaty-ee370',
     databaseURL: 'https://kwaty-ee370.firebaseio.com',
@@ -67,15 +67,13 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyDPTFocYPJS8ZzzS1gAduJ2Vy1jdbarjQ4',
-    appId: '1:688504891722:ios:6e9646d4dc711b42d539b3',
+    appId: '1:688504891722:ios:b5d93d9b125407dfd539b3',
     messagingSenderId: '688504891722',
     projectId: 'kwaty-ee370',
     databaseURL: 'https://kwaty-ee370.firebaseio.com',
     storageBucket: 'kwaty-ee370.firebasestorage.app',
-    androidClientId:
-        '688504891722-1pnugacv0tm78t1jk6e5up6h17c7rld0.apps.googleusercontent.com',
-    iosClientId:
-        '688504891722-ttl0paof77tg7inpir35r0l0vjga740o.apps.googleusercontent.com',
-    iosBundleId: 'com.petra.quwwati',
+    androidClientId: '688504891722-1pnugacv0tm78t1jk6e5up6h17c7rld0.apps.googleusercontent.com',
+    iosClientId: '688504891722-i91j9mmckg76fepvc845pu56k30a8i97.apps.googleusercontent.com',
+    iosBundleId: 'com.petra.kwaty',
   );
 }
