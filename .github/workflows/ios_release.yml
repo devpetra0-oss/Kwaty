@@ -67,9 +67,14 @@ jobs:
       - name: Flutter pub get
         run: flutter pub get
 
-      # Every TestFlight upload needs a new build number.
+      # Build number = the number after + in pubspec.yaml (version: 2.1.1+38 → 38).
+      # Raise it before every TestFlight upload; Apple rejects a number it already has.
       - name: Build number
-        run: echo "BUILD_NUMBER=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+        run: |
+          BN=$(sed -n 's/^version: *[^+]*+\([0-9]*\).*/\1/p' pubspec.yaml)
+          if [ -z "$BN" ]; then echo "::error::No +build number in pubspec.yaml version"; exit 1; fi
+          echo "BUILD_NUMBER=$BN" >> "$GITHUB_ENV"
+          echo "Build number: $BN"
 
       - name: Install signing certificate
         env:
