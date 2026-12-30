@@ -4,6 +4,8 @@
 <dict>
 	<key>NSCameraUsageDescription</key>
 	<string>علشان تمسح QR الاجتماع وتنضم للترانيم</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>قوتي مش بتسجّل صوتك. الإذن ده مطلوب بس لمشغّل الفيديو جوه التطبيق، ومش هيتطلب منك إلا لو ميزة محتاجة الميكروفون.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
