@@ -38,21 +38,24 @@ env:
 
 jobs:
   build-and-upload:
-    name: Build and upload to TestFlight
-    # Apple only accepts builds from Xcode 26+; the Intel image only has Xcode 16.
-    runs-on: macos-latest
+    name: Build and Upload to TestFlight
+    # Xcode 27 image (Apple Silicon): from April 2027 App Store Connect only
+    # accepts builds made with the iOS 27 SDK (ITMS-90725). macos-latest
+    # still defaulted to Xcode 26.6 / iOS 26.5 SDK.
+    runs-on: xcode-27
     timeout-minutes: 90
 
     steps:
+      # 1. Get the Flutter project
       - name: Checkout repository
         uses: actions/checkout@v5
 
-      # Use the newest Xcode 26+ on the runner (App Store Connect rejects older SDKs).
-      - name: Select Xcode
+      # Use the newest Xcode 27+ and show the Xcode / SDK this build really uses.
+      - name: Xcode version
         run: |
-          XCODE=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | sort -V | tail -1)
+          XCODE=$(ls -d /Applications/Xcode_2[7-9]*.app 2>/dev/null | sort -V | tail -1)
           if [ -z "$XCODE" ]; then
-            echo "::error::No Xcode 26 or newer on this runner"; ls -d /Applications/Xcode*; exit 1
+            echo "::error::No Xcode 27 or newer on this runner"; ls -d /Applications/Xcode*; exit 1
           fi
           sudo xcode-select -s "$XCODE/Contents/Developer"
           xcodebuild -version
