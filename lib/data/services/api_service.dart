@@ -188,7 +188,12 @@ class ApiService implements MeetingBackend {
   // ─── App config ───────────────────────────────────
 
   /// `{data: {update, feast_themes, analytics}}` (see AppConfig).
-  Future<Map<String, dynamic>> appConfig() => _get(Endpoints.appConfig);
+  /// With [platform] + [version] the answer says if an update is needed.
+  Future<Map<String, dynamic>> appConfig({String? platform, String? version}) =>
+      _get(Endpoints.appConfig, {
+        'platform': ?platform,
+        if (platform != null && version != null) 'version': version,
+      });
 
   // ─── Authentication ───────────────────────────────
 

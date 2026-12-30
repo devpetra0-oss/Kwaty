@@ -5,6 +5,8 @@ import '../../design/feast_decor.dart';
 import '../../design/q_kit.dart';
 import '../main_shell.dart';
 import 'journey_path.dart';
+// جدول قرايتي (مستخبي لحد النسخة الجاية)
+// import '../reading_schedule/schedule_home_card.dart';
 import 'verse_hero_card.dart';
 import '../verse/verse_screen.dart' show arabicDateLabel;
 import '../bible/verse_favorites.dart' show prettyVerseRef;
@@ -96,7 +98,12 @@ class HomeScreen extends StatelessWidget {
 
               // ── رحلتك النهاردة
               JourneyPath(onOpen: go),
-              const SizedBox(height: 18),
+              const SizedBox(height: 14),
+
+              // ── جدول قرايتي: مستخبي لحد النسخة الجاية. شيل الكومنت يرجع.
+              // const ScheduleHomeCard(),
+              // const SizedBox(height: 18),
+              const SizedBox(height: 4),
 
               // ── اقرأ واتأمل
               QSectionTitle(

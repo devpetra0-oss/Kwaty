@@ -176,7 +176,7 @@ void main() {
     await _run(t, const Duration(seconds: 1));
     expect(seen.names, [Routes.login]);
     await _run(t, const Duration(seconds: 1)); // 700 ms fade
-    expect(find.text('أهلاً بيك في قوتي'), findsOneWidget);
+    expect(find.text('أهلاً بيك تاني'), findsOneWidget);
   });
 
   testWidgets('logged in → main', (t) async {

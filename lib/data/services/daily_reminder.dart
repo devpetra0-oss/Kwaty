@@ -43,6 +43,12 @@ class DailyReminder {
 
   static Future<bool> _ready() => _init ??= _initialize();
 
+  /// The local notifications, set up once (time zone + tap handling) and
+  /// shared with [ReadingScheduleReminder]. A tap opens the page in the
+  /// notification's payload.
+  static FlutterLocalNotificationsPlugin get plugin => _plugin;
+  static Future<bool> ready() => _ready();
+
   static Future<bool> _initialize() async {
     try {
       tzdata.initializeTimeZones();
@@ -61,15 +67,14 @@ class DailyReminder {
             requestSoundPermission: false,
           ),
         ),
-        onDidReceiveNotificationResponse: (_) =>
-            PushService.openPage(Routes.verse),
+        onDidReceiveNotificationResponse: (r) =>
+            PushService.openPage(_route(r.payload)),
       );
       // Started by tapping a reminder while the app was closed.
       final launch = await _plugin.getNotificationAppLaunchDetails();
       if (launch?.didNotificationLaunchApp == true &&
-          (launch?.notificationResponse?.id ?? -1) >= _firstId &&
-          (launch?.notificationResponse?.id ?? -1) < _firstId + days) {
-        PushService.openPage(Routes.verse);
+          launch?.notificationResponse != null) {
+        PushService.openPage(_route(launch!.notificationResponse!.payload));
       }
       return true;
     } catch (e) {
@@ -77,6 +82,9 @@ class DailyReminder {
       return false;
     }
   }
+
+  static String _route(String? payload) =>
+      (payload != null && payload.startsWith('/')) ? payload : Routes.verse;
 
   /// Schedules (or cancels) the reminders from the saved settings. Called on
   /// app start and from Settings; never throws.
@@ -162,6 +170,8 @@ class DailyReminder {
     } catch (_) {}
     return (title, 'رسالتك اليومية مستنياك في قوتي');
   }
+
+  static Future<void> askPermission() => _askPermission();
 
   static Future<void> _askPermission() async {
     try {

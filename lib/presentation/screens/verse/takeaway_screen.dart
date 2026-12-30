@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+
+import '../../../data/services/content_db.dart';
+import '../../../data/services/takeaway_game.dart';
 import '../../design/q_kit.dart';
 
-/// TakeAway.dc.html — arrange the verse words game.
+/// TakeAway.dc.html — arrange the verse words game. Starts with today's
+/// verse, then «آية جديدة» brings another from the daily verses.
 class TakeAwayScreen extends StatefulWidget {
   const TakeAwayScreen({super.key});
 
@@ -10,19 +14,72 @@ class TakeAwayScreen extends StatefulWidget {
 }
 
 class _TakeAwayScreenState extends State<TakeAwayScreen> {
-  static const _words = ['أحلى', 'الجنود', 'ربّ', 'ما', 'مساكنك', 'يا'];
-  static const _answer = ['ما', 'أحلى', 'مساكنك', 'يا', 'ربّ', 'الجنود'];
-  static const _full = 'مَا أَحْلَى مَسَاكِنَكَ يَا رَبَّ الْجُنُودِ';
-  static const _ref = 'مز ٨٤ : ١';
+  TakeAwayDeck? _deck;
+  TakeAwayRound? _round;
+  bool _loaded = false;
 
   List<int> _picked = [];
   bool _reveal = false;
 
+  List<String> get _words => _round?.shuffled ?? const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    (String, String)? today;
+    try {
+      final c = await DailyDb.forDate(
+        DateTime.now(),
+        has: (c) => (c.verse ?? '').isNotEmpty,
+      );
+      if (c != null) today = (c.verse!, c.verseRef ?? '');
+    } catch (_) {}
+    final deck = TakeAwayDeck(today: today);
+    try {
+      await deck.load();
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _deck = deck;
+      _round = deck.next();
+      _loaded = true;
+    });
+  }
+
+  void _nextVerse() => setState(() {
+    _round = _deck?.next() ?? _round;
+    _picked = [];
+    _reveal = false;
+  });
+
   @override
   Widget build(BuildContext context) {
+    final round = _round;
+    if (round == null) {
+      return QPage(
+        child: Column(
+          children: [
+            const QHeader(title: 'آية تيك آواي', subtitle: 'العب واحفظ'),
+            Expanded(
+              child: Center(
+                child: _loaded
+                    ? Text(
+                        'مفيش آيات دلوقتي، جرّب تاني بعدين',
+                        style: QT.plex(15, c: QC.muted),
+                      )
+                    : const CircularProgressIndicator(),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     final done = _picked.length == _words.length;
-    final correct =
-        done && _picked.map((i) => _words[i]).join(' ') == _answer.join(' ');
+    final correct = done && round.isCorrect(_picked);
     final wrong = done && !correct;
     final reveal = _reveal && !correct;
 
@@ -30,9 +87,17 @@ class _TakeAwayScreenState extends State<TakeAwayScreen> {
       Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text('رتّب كلمات الآية', style: QT.plex(16, w: FontWeight.w700)),
-          const QPill(
-            _ref,
+          Expanded(
+            child: Text(
+              'رتّب كلمات الآية',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: QT.plex(16, w: FontWeight.w700),
+            ),
+          ),
+          const SizedBox(width: 8),
+          QPill(
+            round.ref,
             padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           ),
         ],
@@ -52,7 +117,7 @@ class _TakeAwayScreenState extends State<TakeAwayScreen> {
           radius: 16,
           padding: const EdgeInsets.all(14),
           child: Text(
-            _full,
+            round.full,
             textAlign: TextAlign.center,
             style: QT.kufi(17, h: 1.8),
           ),
@@ -105,10 +170,7 @@ class _TakeAwayScreenState extends State<TakeAwayScreen> {
                               child: QButton(
                                 label: 'آية جديدة',
                                 leadingIcon: QI.refresh,
-                                onTap: () => setState(() {
-                                  _picked = [];
-                                  _reveal = false;
-                                }),
+                                onTap: _nextVerse,
                               ),
                             ),
                           ],

@@ -320,6 +320,30 @@ class DailyDb {
     return rows.isEmpty ? null : DailyContent.fromRow(d, rows.first);
   }
 
+  /// Every verse of «آية اليوم» and «يوم جديد», as (text, ref), for the
+  /// «آية تيك آواي» game. Downloaded content wins over the bundled one.
+  static Future<List<(String, String)>> verses() async {
+    List<Map<String, Object?>> rows = const [];
+    try {
+      if (await DailyStore.hasContent()) rows = await DailyStore.all();
+    } catch (_) {}
+    if (rows.isEmpty) {
+      final db = await _content.db;
+      rows = await db.query(
+        'daily',
+        columns: ['verse', 'verse_ref', 'nd_verse', 'nd_ref'],
+      );
+    }
+    return [
+      for (final r in rows)
+        for (final (v, ref) in [
+          (r['verse'], r['verse_ref']),
+          (r['nd_verse'], r['nd_ref']),
+        ])
+          if (v is String && v.trim().isNotEmpty && ref is String) (v, ref),
+    ];
+  }
+
   /// Content for [date]. When that day has nothing for this screen
   /// ([has] is false — e.g. 29 Feb or a day without a question), falls back
   /// to the closest earlier day that has it, like the old app (≤ 7 days).

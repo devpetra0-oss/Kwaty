@@ -21,6 +21,6 @@ void main() {
       }
       await tester.pump(const Duration(microseconds: 16667));
     }
-    expect(find.text('أهلاً بيك في قوتي'), findsOneWidget);
+    expect(find.text('أهلاً بيك تاني'), findsOneWidget);
   });
 }

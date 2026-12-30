@@ -1,7 +1,7 @@
 name: quwwati
 description: "قُوَّتِي - تطبيق كنيسة مارجرجس"
 publish_to: 'none'
-version: 1.0.0+1
+version: 2.0.0+38
 
 environment:
   sdk: ^3.11.3
@@ -42,6 +42,7 @@ dependencies:
   google_sign_in: ^7.2.0
   sign_in_with_apple: ^8.1.0
   cloud_firestore: ^5.6.12
+  package_info_plus: ^10.2.2
 
 dev_dependencies:
   flutter_test:

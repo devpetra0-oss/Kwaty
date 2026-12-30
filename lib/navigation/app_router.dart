@@ -11,6 +11,9 @@ import '../presentation/screens/verse_share/verse_share_screen.dart';
 import '../presentation/screens/bible/bible_books_screen.dart';
 import '../presentation/screens/bible/chapters_screen.dart';
 import '../presentation/screens/bible/chapter_content_screen.dart';
+import '../data/services/reading_schedule.dart' show ReadingSchedule;
+import '../presentation/screens/reading_schedule/reading_schedule_screen.dart';
+import '../presentation/screens/reading_schedule/schedule_builder_screen.dart';
 // Library / ask / inbox / favorites / commentary / readings / search
 import '../presentation/screens/library/library_screen.dart';
 import '../presentation/screens/library/church_books_screen.dart';
@@ -78,6 +81,8 @@ class Routes {
   static const favorites = '/favorites'; // Favorites
   static const commentary = '/commentary'; // Commentary
   static const readings = '/readings'; // Readings
+  static const readingSchedule = '/reading-schedule'; // «جدول قرايتي»
+  static const readingScheduleNew = '/reading-schedule/new'; // make one
   static const search = '/search'; // Search
   static const forYou = '/for-you'; // «ليك أنت» → الكل
   static const dailyNewDay = '/daily/new-day';
@@ -196,6 +201,17 @@ class AppRouter {
         );
       case Routes.readings:
         return _page(const ReadingsScreen(), settings);
+      case Routes.readingSchedule:
+        return _page(const ReadingScheduleScreen(), settings);
+      case Routes.readingScheduleNew:
+        return _page(
+          ScheduleBuilderScreen(
+            editing: settings.arguments is ReadingSchedule
+                ? settings.arguments as ReadingSchedule
+                : null,
+          ),
+          settings,
+        );
       case Routes.search:
         return _page(const SearchScreen(), settings);
 

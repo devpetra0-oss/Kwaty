@@ -163,6 +163,21 @@ class ReadingDb {
     _changed();
   }
 
+  /// Chapters marked read at or after [since], as `book * 1000 + chapter`
+  /// («جدول قرايتي» counts only what was read after it started).
+  static Future<Set<int>> readSince(DateTime since) async {
+    final db = await _open;
+    final r = await db.query(
+      'chapter_read',
+      columns: ['book', 'chapter'],
+      where: 'read_at >= ?',
+      whereArgs: [since.millisecondsSinceEpoch],
+    );
+    return {
+      for (final x in r) (x['book'] as int) * 1000 + (x['chapter'] as int),
+    };
+  }
+
   /// book id → number of finished chapters.
   static Future<Map<int, int>> readCounts() async {
     final db = await _open;

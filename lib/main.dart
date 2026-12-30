@@ -9,8 +9,10 @@ import 'data/services/daily_reminder.dart';
 import 'data/services/daily_updater.dart';
 import 'data/services/meeting_live.dart';
 import 'data/services/push_service.dart';
+// import 'data/services/reading_schedule_reminder.dart'; // جدول قرايتي
 import 'data/services/reading_font.dart';
 import 'data/services/session.dart';
+import 'presentation/widgets/update_gate.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,6 +29,9 @@ Future<void> main() async {
   unawaited(PushService.start());
   // «التذكير اليومي»: the next days' verses, at the time chosen in Settings.
   unawaited(DailyReminder.sync());
+  // «جدول قرايتي»: a reminder on days whose portion isn't read yet.
+  // مستخبي لحد النسخة الجاية. شيل الكومنت يرجع (ومعاه الـ import).
+  // ReadingScheduleReminder.start();
 }
 
 class QuwwatiApp extends StatelessWidget {
@@ -61,7 +66,7 @@ class QuwwatiApp extends StatelessWidget {
               : SystemUiOverlayStyle.dark,
           child: Directionality(
             textDirection: TextDirection.rtl,
-            child: child!,
+            child: UpdateGate(child: child!),
           ),
         );
       },

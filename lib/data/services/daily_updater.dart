@@ -81,6 +81,12 @@ class DailyStore {
     return rows.isEmpty ? null : rows.first;
   }
 
+  /// Every downloaded day's verses (for «آية تيك آواي»).
+  static Future<List<Map<String, Object?>>> all() async => (await db).query(
+    'daily',
+    columns: ['verse', 'verse_ref', 'nd_verse', 'nd_ref'],
+  );
+
   /// Version of the downloaded content, or null when there is none.
   static Future<int?> version() async {
     final r = await (await db).query(
