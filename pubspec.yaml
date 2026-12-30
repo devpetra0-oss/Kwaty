@@ -1,7 +1,7 @@
 name: quwwati
 description: "قُوَّتِي - تطبيق كنيسة مارجرجس"
 publish_to: 'none'
-version: 2.0.0+38
+version: 2.1.0+38
 
 environment:
   sdk: ^3.11.3
