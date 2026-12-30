@@ -14,6 +14,22 @@ name: iOS Release
 
 on:
   workflow_dispatch:
+  # Also on every push to main that touches the app (the repo is public, so
+  # macOS minutes are free). Docs-only pushes don't start a build.
+  push:
+    branches: [main]
+    paths:
+      - 'lib/**'
+      - 'ios/**'
+      - 'assets/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/ios_release.yml'
+
+# A newer push cancels a build still running for an older one.
+concurrency:
+  group: ios-release
+  cancel-in-progress: true
 
 env:
   BUNDLE_ID: com.petra.kwaty
